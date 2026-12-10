@@ -11,6 +11,7 @@ use ArrayObject;
 use Generated\Shared\Transfer\CommentRequestTransfer;
 use Generated\Shared\Transfer\CommentThreadTransfer;
 use Generated\Shared\Transfer\CommentTransfer;
+use Generated\Shared\Transfer\MessageTransfer;
 use Spryker\Zed\Kernel\Communication\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
@@ -36,6 +37,8 @@ class CommentController extends AbstractController
      */
     protected const REQUEST_PARAMETER_TOKEN = '_token';
 
+    protected const string GLOSSARY_KEY_COMMENT_ACCESS_DENIED = 'comment.validation.error.access_denied';
+
     public function createAction(Request $request): JsonResponse
     {
         $tokenValue = (string)$request->get(static::REQUEST_PARAMETER_TOKEN);
@@ -47,6 +50,12 @@ class CommentController extends AbstractController
         }
 
         $commentRequestTransfer = $this->createCommentRequestTransfer($request);
+        if (!$this->isCommentThreadOwnedByCurrentMerchant($commentRequestTransfer)) {
+            return $this->createErrorJsonResponse(new ArrayObject([
+                (new MessageTransfer())->setValue(static::GLOSSARY_KEY_COMMENT_ACCESS_DENIED),
+            ]));
+        }
+
         $commentThreadResponseTransfer = $this->getFactory()
             ->getCommentFacade()
             ->addComment($commentRequestTransfer);
@@ -122,14 +131,29 @@ class CommentController extends AbstractController
             ->getMerchantUserFacade()
             ->getCurrentMerchantUser();
 
-        $commentTransfer = (new CommentTransfer())
-            ->fromArray($request->request->all(), true)
-            ->setUser($merchantUserTransfer->getUserOrFail())
-            ->setFkUser($merchantUserTransfer->getUserOrFail()->getIdUserOrFail());
+        return $this->getFactory()
+            ->createCommentRequestMapper()
+            ->mapRequestDataToCommentRequestTransfer(
+                $request->request->all(),
+                $merchantUserTransfer->getUserOrFail(),
+                new CommentRequestTransfer(),
+            );
+    }
 
-        return (new CommentRequestTransfer())
-            ->fromArray($request->request->all(), true)
-            ->setComment($commentTransfer);
+    protected function isCommentThreadOwnedByCurrentMerchant(CommentRequestTransfer $commentRequestTransfer): bool
+    {
+        if (!$commentRequestTransfer->getOwnerType() || !$commentRequestTransfer->getOwnerId()) {
+            return false;
+        }
+
+        $idMerchant = $this->getFactory()
+            ->getMerchantUserFacade()
+            ->getCurrentMerchantUser()
+            ->getIdMerchantOrFail();
+
+        return $this->getFactory()
+            ->createCommentThreadOwnerChecker()
+            ->isOwnedByMerchant($commentRequestTransfer->getOwnerTypeOrFail(), $commentRequestTransfer->getOwnerIdOrFail(), $idMerchant);
     }
 
     protected function getLastComment(CommentThreadTransfer $commentThreadTransfer): CommentTransfer
@@ -161,8 +185,6 @@ class CommentController extends AbstractController
 
     /**
      * @param \ArrayObject<int, \Generated\Shared\Transfer\MessageTransfer> $messageTransfers
-     *
-     * @return \Symfony\Component\HttpFoundation\JsonResponse
      */
     protected function createErrorJsonResponse(ArrayObject $messageTransfers): JsonResponse
     {

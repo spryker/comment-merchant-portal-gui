@@ -8,6 +8,10 @@
 namespace Spryker\Zed\CommentMerchantPortalGui\Communication;
 
 use Spryker\Zed\CommentMerchantPortalGui\CommentMerchantPortalGuiDependencyProvider;
+use Spryker\Zed\CommentMerchantPortalGui\Communication\Checker\CommentThreadOwnerChecker;
+use Spryker\Zed\CommentMerchantPortalGui\Communication\Checker\CommentThreadOwnerCheckerInterface;
+use Spryker\Zed\CommentMerchantPortalGui\Communication\Mapper\CommentRequestMapper;
+use Spryker\Zed\CommentMerchantPortalGui\Communication\Mapper\CommentRequestMapperInterface;
 use Spryker\Zed\CommentMerchantPortalGui\Communication\Translator\MessageTranslator;
 use Spryker\Zed\CommentMerchantPortalGui\Communication\Translator\MessageTranslatorInterface;
 use Spryker\Zed\CommentMerchantPortalGui\Communication\Validator\CsrfTokenValidator;
@@ -16,6 +20,8 @@ use Spryker\Zed\CommentMerchantPortalGui\Dependency\Facade\CommentMerchantPortal
 use Spryker\Zed\CommentMerchantPortalGui\Dependency\Facade\CommentMerchantPortalGuiToMerchantUserFacadeInterface;
 use Spryker\Zed\CommentMerchantPortalGui\Dependency\Facade\CommentMerchantPortalGuiToTranslatorFacadeInterface;
 use Spryker\Zed\Kernel\Communication\AbstractCommunicationFactory;
+use Spryker\Zed\MerchantRelationRequest\Business\MerchantRelationRequestFacadeInterface;
+use Spryker\Zed\MerchantRelationship\Business\MerchantRelationshipFacadeInterface;
 use Symfony\Component\Security\Csrf\CsrfTokenManagerInterface;
 
 /**
@@ -31,6 +37,19 @@ class CommentMerchantPortalGuiCommunicationFactory extends AbstractCommunication
     public function createMessageTranslator(): MessageTranslatorInterface
     {
         return new MessageTranslator($this->getTranslatorFacade());
+    }
+
+    public function createCommentThreadOwnerChecker(): CommentThreadOwnerCheckerInterface
+    {
+        return new CommentThreadOwnerChecker(
+            $this->getMerchantRelationshipFacade(),
+            $this->getMerchantRelationRequestFacade(),
+        );
+    }
+
+    public function createCommentRequestMapper(): CommentRequestMapperInterface
+    {
+        return new CommentRequestMapper();
     }
 
     public function getCommentFacade(): CommentMerchantPortalGuiToCommentFacadeInterface
@@ -51,5 +70,15 @@ class CommentMerchantPortalGuiCommunicationFactory extends AbstractCommunication
     public function getCsrfTokenManager(): CsrfTokenManagerInterface
     {
         return $this->getProvidedDependency(CommentMerchantPortalGuiDependencyProvider::SERVICE_FORM_CSRF_PROVIDER);
+    }
+
+    public function getMerchantRelationshipFacade(): ?MerchantRelationshipFacadeInterface
+    {
+        return $this->getProvidedDependency(CommentMerchantPortalGuiDependencyProvider::FACADE_MERCHANT_RELATIONSHIP);
+    }
+
+    public function getMerchantRelationRequestFacade(): ?MerchantRelationRequestFacadeInterface
+    {
+        return $this->getProvidedDependency(CommentMerchantPortalGuiDependencyProvider::FACADE_MERCHANT_RELATION_REQUEST);
     }
 }

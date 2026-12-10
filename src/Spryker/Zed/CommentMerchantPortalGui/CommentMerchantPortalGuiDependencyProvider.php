@@ -12,6 +12,8 @@ use Spryker\Zed\CommentMerchantPortalGui\Dependency\Facade\CommentMerchantPortal
 use Spryker\Zed\CommentMerchantPortalGui\Dependency\Facade\CommentMerchantPortalGuiToTranslatorFacadeBridge;
 use Spryker\Zed\Kernel\AbstractBundleDependencyProvider;
 use Spryker\Zed\Kernel\Container;
+use Spryker\Zed\MerchantRelationRequest\Business\MerchantRelationRequestFacadeInterface;
+use Spryker\Zed\MerchantRelationship\Business\MerchantRelationshipFacadeInterface;
 
 /**
  * @method \Spryker\Zed\CommentMerchantPortalGui\CommentMerchantPortalGuiConfig getConfig()
@@ -33,6 +35,10 @@ class CommentMerchantPortalGuiDependencyProvider extends AbstractBundleDependenc
      */
     public const FACADE_TRANSLATOR = 'FACADE_TRANSLATOR';
 
+    public const string FACADE_MERCHANT_RELATIONSHIP = 'FACADE_MERCHANT_RELATIONSHIP';
+
+    public const string FACADE_MERCHANT_RELATION_REQUEST = 'FACADE_MERCHANT_RELATION_REQUEST';
+
     /**
      * @uses \Spryker\Yves\Form\Plugin\Application\FormApplicationPlugin::SERVICE_FORM_CSRF_PROVIDER
      *
@@ -47,6 +53,8 @@ class CommentMerchantPortalGuiDependencyProvider extends AbstractBundleDependenc
         $container = $this->addMerchantUserFacade($container);
         $container = $this->addTranslatorFacade($container);
         $container = $this->addFormCsrfProviderService($container);
+        $container = $this->addMerchantRelationshipFacade($container);
+        $container = $this->addMerchantRelationRequestFacade($container);
 
         return $container;
     }
@@ -86,6 +94,32 @@ class CommentMerchantPortalGuiDependencyProvider extends AbstractBundleDependenc
     {
         $container->set(static::SERVICE_FORM_CSRF_PROVIDER, function (Container $container) {
             return $container->getApplicationService(static::SERVICE_FORM_CSRF_PROVIDER);
+        });
+
+        return $container;
+    }
+
+    protected function addMerchantRelationshipFacade(Container $container): Container
+    {
+        $container->set(static::FACADE_MERCHANT_RELATIONSHIP, function (Container $container): ?MerchantRelationshipFacadeInterface {
+            if (!interface_exists(MerchantRelationshipFacadeInterface::class)) {
+                return null;
+            }
+
+            return $container->getLocator()->merchantRelationship()->facade();
+        });
+
+        return $container;
+    }
+
+    protected function addMerchantRelationRequestFacade(Container $container): Container
+    {
+        $container->set(static::FACADE_MERCHANT_RELATION_REQUEST, function (Container $container): ?MerchantRelationRequestFacadeInterface {
+            if (!interface_exists(MerchantRelationRequestFacadeInterface::class)) {
+                return null;
+            }
+
+            return $container->getLocator()->merchantRelationRequest()->facade();
         });
 
         return $container;

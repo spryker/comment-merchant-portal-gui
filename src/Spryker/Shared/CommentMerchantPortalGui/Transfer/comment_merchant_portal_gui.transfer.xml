@@ -5,10 +5,13 @@
         <property name="user" type="User"/>
         <property name="uuid" type="string"/>
         <property name="fkUser" type="int"/>
+        <property name="message" type="string"/>
     </transfer>
 
     <transfer name="CommentRequest">
         <property name="comment" type="Comment"/>
+        <property name="ownerId" type="int"/>
+        <property name="ownerType" type="string"/>
     </transfer>
 
     <transfer name="CommentThread">
@@ -33,6 +36,7 @@
 
     <transfer name="MerchantUser">
         <property name="user" type="User"/>
+        <property name="idMerchant" type="int"/>
     </transfer>
 
     <transfer name="User">
@@ -45,5 +49,36 @@
         <property name="action" type="string"/>
         <property name="type" type="string"/>
     </transfer>
+
+    <transfer name="MerchantRelationshipCriteria">
+        <property name="merchantRelationshipConditions" type="MerchantRelationshipConditions"/>
+        <property name="withExpanderPlugins" type="bool" strict="true"/>
+    </transfer>
+
+    <transfer name="MerchantRelationshipConditions">
+        <property name="merchantRelationshipIds" type="int[]" singular="idMerchantRelationship"/>
+        <property name="merchantIds" type="int[]" singular="idMerchant"/>
+    </transfer>
+
+    <transfer name="MerchantRelationshipCollection">
+        <property name="merchantRelationships" type="MerchantRelationship[]" singular="merchantRelationship"/>
+    </transfer>
+
+    <transfer name="MerchantRelationship"/>
+
+    <transfer name="MerchantRelationRequestCriteria" strict="true">
+        <property name="merchantRelationRequestConditions" type="MerchantRelationRequestConditions"/>
+    </transfer>
+
+    <transfer name="MerchantRelationRequestConditions" strict="true">
+        <property name="merchantRelationRequestIds" type="int[]" singular="idMerchantRelationRequest"/>
+        <property name="merchantIds" type="int[]" singular="idMerchant"/>
+    </transfer>
+
+    <transfer name="MerchantRelationRequestCollection" strict="true">
+        <property name="merchantRelationRequests" type="MerchantRelationRequest[]" singular="merchantRelationRequest"/>
+    </transfer>
+
+    <transfer name="MerchantRelationRequest" strict="true"/>
 
 </transfers>
